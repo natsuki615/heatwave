@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Heat - monthly</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root { --ink: #e8f1f4; --ink-2: #9fb0b8; --ink-3: #5f7079; --hud: rgba(220, 240, 245, 0.7); --accent: #7ff0d6; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; overflow: hidden; color: var(--ink); background: #020405;
+      font: 13px/1.45 Inter, system-ui, sans-serif; }
+    body::before { content: ""; position: fixed; inset: 0; pointer-events: none;
+      background: radial-gradient(rgba(255,255,255,0.09) 1px, transparent 1.2px) 0 0 / 22px 22px; }
+    #view { position: fixed; inset: 0; }
+    .mlabel { font: 11px "IBM Plex Mono", monospace; color: rgba(220,240,245,0.6); white-space: nowrap; transition: color .2s; }
+    .mlabel.on { color: var(--accent); }
+
+    .bracket { position: fixed; width: 26px; height: 26px; border: 1.5px solid var(--hud); pointer-events: none; }
+    .bracket.tl { top: 18px; left: 18px; border-right: 0; border-bottom: 0; }
+    .bracket.tr { top: 18px; right: 18px; border-left: 0; border-bottom: 0; }
+    .bracket.bl { bottom: 18px; left: 18px; border-right: 0; border-top: 0; }
+    .bracket.br { bottom: 18px; right: 18px; border-left: 0; border-top: 0; }
+
+    .title { position: fixed; top: 38px; left: 44px; max-width: 400px; pointer-events: none; }
+    .eyebrow { font: 11px "IBM Plex Mono", monospace; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-3); }
+    h1 { margin: 6px 0 6px; font: 600 26px/1.1 Inter, sans-serif; letter-spacing: -0.01em; }
+    .sub { color: var(--ink-2); }
+    nav.links { position: fixed; top: 176px; left: 44px; display: grid; gap: 4px; font-size: 12px; justify-items: start; }
+    nav.links a { color: var(--ink-3); text-decoration: none; } nav.links a:hover { color: var(--ink); }
+
+    .tabs { z-index: 5; background: #020405; position: fixed; top: 40px; left: 50%; transform: translateX(-50%); display: flex; gap: 4px;
+      border: 1px solid rgba(255,255,255,0.18); border-radius: 999px; padding: 3px; }
+    .tabs button { font: 500 12px Inter, sans-serif; color: var(--ink-2); background: none; border: 0;
+      padding: 6px 14px; border-radius: 999px; cursor: pointer; }
+    .tabs button[aria-pressed="true"] { background: rgba(127, 240, 214, 0.16); color: var(--ink); }
+
+    /* month list: the comparison, and the way to pick a layer */
+    .months { position: fixed; z-index: 5; top: 30px; right: 32px; width: 274px; display: grid; gap: 2px; padding: 10px 12px; border-radius: 6px; background: rgba(2, 6, 8, 0.82); }
+    .months h2 { margin: 0 0 6px; font: 500 12px Inter, sans-serif; color: var(--ink-2); display: flex; justify-content: space-between; }
+    .months button { display: grid; grid-template-columns: 34px 1fr 64px; align-items: center; gap: 8px; width: 100%;
+      background: none; border: 0; border-radius: 4px; padding: 4px 6px; color: var(--ink-2); cursor: pointer; text-align: left;
+      font: 12px "IBM Plex Mono", monospace; }
+    .months button:hover { background: rgba(255,255,255,0.05); color: var(--ink); }
+    .months button[aria-pressed="true"] { background: rgba(127, 240, 214, 0.12); color: var(--ink); }
+    .months .track { height: 6px; background: rgba(255,255,255,0.06); border-radius: 3px; position: relative; }
+    .months .fill { position: absolute; top: 0; bottom: 0; border-radius: 3px; }
+    .months .val { text-align: right; }
+    .months .track.partial { background: repeating-linear-gradient(135deg, rgba(255,255,255,0.14) 0 3px, transparent 3px 7px); }
+    .months .note { margin-top: 8px; font: 11px/1.5 Inter, sans-serif; color: var(--ink-3); }
+
+    .legend { position: fixed; left: 32px; bottom: 32px; width: 290px; padding: 12px; border-radius: 6px; background: rgba(2, 6, 8, 0.78);
+      pointer-events: none; color: var(--ink-2); font-size: 12px; display: grid; gap: 8px; }
+    .bar { height: 8px; border-radius: 2px; }
+    .bar-labels { display: flex; justify-content: space-between; font: 11px "IBM Plex Mono", monospace; color: var(--ink-3); margin-top: 3px; }
+    #tip { position: fixed; pointer-events: none; font: 11px/1.5 "IBM Plex Mono", monospace; color: var(--ink);
+      background: rgba(2, 8, 10, 0.85); border: 1px solid rgba(127,240,214,0.4); padding: 5px 8px; display: none; white-space: nowrap; }
+    footer { position: fixed; z-index: 5; left: 360px; right: 300px; bottom: 36px; display: flex; align-items: center; gap: 14px; }
+    button.play { width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.3);
+      background: rgba(255,255,255,0.06); color: var(--ink); cursor: pointer; flex: none; }
+    #scrub { flex: 1; accent-color: var(--accent); }
+    #monthOut { font: 12px "IBM Plex Mono", monospace; color: var(--ink-2); min-width: 190px; max-width: 330px; text-align: right; }
+    #status { position: fixed; inset: 0; display: grid; place-items: center; color: var(--ink-2); pointer-events: none; }
+
+    @media (max-width: 760px) {
+      .title { left: 16px; top: 30px; } .tabs { top: auto; bottom: 20px; }
+      .months { top: auto; bottom: 70px; right: 16px; width: 210px; } .months .note { display: none; }
+      .legend, nav.links { display: none; }
+      footer { left: 16px; right: 16px; bottom: 16px; } #monthOut { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div id="view"></div>
+  <i class="bracket tl"></i><i class="bracket tr"></i><i class="bracket bl"></i><i class="bracket br"></i>
+
+  <div class="title">
+    <div class="eyebrow" id="eyebrow">PREFIRE 2B-FLX - month by month</div>
+    <h1 id="poleName">Arctic heat, month by month</h1>
+  </div>
+  <nav class="links"><a href="index.html">Heat - daily →</a><a href="../orbit/pulse.html">Heatwave →</a><!-- <a href="../index.html">← Spectral player</a> --></nav>
+
+  <div class="tabs" role="group" aria-label="Pole">
+    <button data-pole="arctic" aria-pressed="true">Arctic</button>
+    <button data-pole="antarctic" aria-pressed="false">Antarctic</button>
+  </div>
+
+  <div class="months" id="months"></div>
+
+  <div class="legend">
+    <div>Heat leaving to space, W/m²</div>
+    <div><div class="bar" id="bar"></div><div class="bar-labels" id="barLabels"></div></div>
+    <div>A single day covers ~58% of the cap; the rest of that day's map shows the month's average (the readout gives the measured share).</div>
+  </div>
+
+  <footer>
+    <button id="playBtn" class="play" aria-label="Play">▶</button>
+    <input id="scrub" type="range" min="0" max="6" step="0.001" value="0" aria-label="Day of the picked month">
+    <span id="monthOut">Pick a month to play its days</span>
+  </footer>
+
+  <div id="tip"></div>
+  <div id="status">Loading months…</div>
+
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+  <script type="importmap">
+    { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    } }
+  </script>
+  <script type="module" src="stack.js"></script>
+</body>
+</html>

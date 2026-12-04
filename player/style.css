@@ -39,7 +39,10 @@ h1 {
 h1 span { color: var(--muted); font-weight: 400; }
 #source { margin: 2px 0 0; color: var(--muted); font-family: var(--mono); font-size: 11px; }
 
-.file-actions { display: flex; gap: 8px; }
+.file-actions { display: flex; gap: 8px; align-items: center; }
+.page-links { display: grid; gap: 4px; justify-items: start; margin-right: 16px; font-size: 12px; }
+.page-links a { color: var(--muted); text-decoration: none; }
+.page-links a:hover { color: var(--text); }
 
 button, .button {
   font: inherit;

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Heat - daily</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root { --ink: #e8f1f4; --ink-2: #9fb0b8; --ink-3: #5f7079; --hud: rgba(220, 240, 245, 0.7); --accent: #7ff0d6; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; overflow: hidden; color: var(--ink); background: #020405;
+      font: 13px/1.45 Inter, system-ui, sans-serif; }
+    body::before { content: ""; position: fixed; inset: 0; pointer-events: none;
+      background: radial-gradient(rgba(255,255,255,0.09) 1px, transparent 1.2px) 0 0 / 22px 22px; }
+    #view { position: fixed; inset: 0; }
+    .mono { font-family: "IBM Plex Mono", monospace; }
+    .ring { font: 10px "IBM Plex Mono", monospace; color: rgba(220,240,245,0.55); }
+
+    /* HUD corner brackets around the viewport */
+    .bracket { position: fixed; width: 26px; height: 26px; border: 1.5px solid var(--hud); pointer-events: none; }
+    .bracket.tl { top: 18px; left: 18px; border-right: 0; border-bottom: 0; }
+    .bracket.tr { top: 18px; right: 18px; border-left: 0; border-bottom: 0; }
+    .bracket.bl { bottom: 18px; left: 18px; border-right: 0; border-top: 0; }
+    .bracket.br { bottom: 18px; right: 18px; border-left: 0; border-top: 0; }
+
+    .title { position: fixed; top: 38px; left: 44px; max-width: 360px; pointer-events: none; }
+    .eyebrow { font: 11px "IBM Plex Mono", monospace; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-3); }
+    h1 { margin: 6px 0 6px; font: 600 26px/1.1 Inter, sans-serif; letter-spacing: -0.01em; }
+    .sub { color: var(--ink-2); }
+
+    .tabs { z-index: 5; background: #020405; position: fixed; top: 40px; left: 50%; transform: translateX(-50%); display: flex; gap: 4px;
+      border: 1px solid rgba(255,255,255,0.18); border-radius: 999px; padding: 3px; }
+    .tabs button { font: 500 12px Inter, sans-serif; color: var(--ink-2); background: none; border: 0;
+      padding: 6px 14px; border-radius: 999px; cursor: pointer; }
+    .tabs button[aria-pressed="true"] { background: rgba(127, 240, 214, 0.16); color: var(--ink); }
+
+    .readout { position: fixed; top: 38px; right: 44px; width: 230px; display: grid; gap: 7px; pointer-events: none; }
+    .readout div { display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 5px; }
+    .readout span:first-child { color: var(--ink-3); }
+    .readout span:last-child { font-family: "IBM Plex Mono", monospace; }
+
+    .legend { position: fixed; left: 32px; bottom: 92px; width: 290px; padding: 12px; border-radius: 6px; background: rgba(2, 6, 8, 0.78); pointer-events: none; color: var(--ink-2); font-size: 12px; display: grid; gap: 8px; }
+    .bar { height: 8px; border-radius: 2px; }
+    .bar-labels { display: flex; justify-content: space-between; font: 11px "IBM Plex Mono", monospace; color: var(--ink-3); margin-top: 3px; }
+
+    #tip { position: fixed; pointer-events: none; font: 11px/1.5 "IBM Plex Mono", monospace; color: var(--ink);
+      background: rgba(2, 8, 10, 0.85); border: 1px solid rgba(127,240,214,0.4); padding: 5px 8px; display: none; white-space: nowrap; }
+
+    footer { position: fixed; left: 44px; right: 44px; bottom: 36px; display: flex; align-items: center; gap: 14px; }
+    button.play { width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.3);
+      background: rgba(255,255,255,0.06); color: var(--ink); cursor: pointer; flex: none; }
+    #scrub { flex: 1; accent-color: var(--accent); }
+    #dayOut { font: 12px "IBM Plex Mono", monospace; color: var(--ink-2); min-width: 150px; text-align: right; }
+    a.back { position: fixed; top: 168px; left: 44px; color: var(--ink-3); font-size: 12px; text-decoration: none; }
+    a.back:hover { color: var(--ink); }
+
+    @media (max-width: 760px) {
+      .title { left: 16px; top: 30px; } .tabs { top: auto; bottom: 84px; }
+      .readout { top: auto; bottom: 130px; right: 16px; width: 190px; }
+      .legend, a.back { display: none; } footer { left: 16px; right: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="view"></div>
+  <i class="bracket tl"></i><i class="bracket tr"></i><i class="bracket bl"></i><i class="bracket br"></i>
+
+  <div class="title">
+    <div class="eyebrow">PREFIRE 2B-FLX - satellite 1</div>
+    <h1 id="poleName">Arctic heat terrain</h1>
+    <div class="sub">Every dot covers 20 km of the polar cap</div>
+  </div>
+  <a class="back" href="stack.html">Heat - monthly →</a>
+  <a class="back" style="top: 190px" href="../orbit/pulse.html">Heatwave →</a>
+  <!-- <a class="back" style="top: 212px" href="../index.html">← Spectral player</a> -->
+
+  <div class="tabs" role="group" aria-label="Pole">
+    <button data-pole="arctic" aria-pressed="true">Arctic</button>
+    <button data-pole="antarctic" aria-pressed="false">Antarctic</button>
+  </div>
+
+  <div class="readout">
+    <div><span>Window</span><span id="rWin">–</span></div>
+    <div><span>Median heat out</span><span id="rMed">–</span></div>
+    <div><span>Warmest 5%</span><span id="rHi">–</span></div>
+    <div><span>Coldest 5%</span><span id="rLo">–</span></div>
+  </div>
+
+  <div class="legend">
+    <div>Heat leaving to space, W/m²</div>
+    <div><div class="bar" id="bar"></div><div class="bar-labels" id="barLabels"></div></div>
+    <div>Hills: open water and warm air radiate more. Valleys: ice sheets and cold, high cloud tops radiate less.</div>
+    <div>Each frame averages 3 days of orbits. Coastlines are drawn on the base for reference. No data beyond 83.6°, where the orbit never reaches.</div>
+  </div>
+
+  <div id="tip"></div>
+
+  <footer>
+    <button id="playBtn" class="play" aria-label="Play">▶</button>
+    <input id="scrub" type="range" min="0" max="0" step="0.001" value="0" aria-label="Day">
+    <span id="dayOut">–</span>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+  <script type="importmap">
+    { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    } }
+  </script>
+  <script type="module" src="poles.js"></script>
+</body>
+</html>
