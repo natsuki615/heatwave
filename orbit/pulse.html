@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Heatwave</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root { --ink: #e8f1f4; --ink-2: #9fb0b8; --ink-3: #5f7079; --hud: rgba(220, 240, 245, 0.7); --accent: #7ff0d6; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; overflow: hidden; color: var(--ink); background: #020405;
+      font: 13px/1.45 Inter, system-ui, sans-serif; }
+    body::before { content: ""; position: fixed; inset: 0; pointer-events: none;
+      background: radial-gradient(rgba(255,255,255,0.07) 1px, transparent 1.2px) 0 0 / 22px 22px; }
+    #view { position: fixed; inset: 0; }
+
+    .bracket { position: fixed; width: 26px; height: 26px; border: 1.5px solid var(--hud); pointer-events: none; }
+    .bracket.tl { top: 18px; left: 18px; border-right: 0; border-bottom: 0; }
+    .bracket.tr { top: 18px; right: 18px; border-left: 0; border-bottom: 0; }
+    .bracket.bl { bottom: 18px; left: 18px; border-right: 0; border-top: 0; }
+    .bracket.br { bottom: 18px; right: 18px; border-left: 0; border-top: 0; }
+
+    .title { position: fixed; top: 38px; left: 44px; max-width: 360px; pointer-events: none; }
+    .eyebrow { font: 11px "IBM Plex Mono", monospace; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-3); }
+    h1 { margin: 6px 0 6px; font: 600 26px/1.1 Inter, sans-serif; letter-spacing: -0.01em; }
+    .sub { color: var(--ink-2); }
+    nav.links { position: fixed; top: 172px; left: 44px; display: grid; gap: 4px; font-size: 12px; }
+    nav.links a { color: var(--ink-3); text-decoration: none; } nav.links a:hover { color: var(--ink); }
+    nav.links[hidden] { display: none; }
+    .tabs[hidden] { display: none; }
+
+    .readout { position: fixed; top: 30px; right: 32px; width: 294px; display: grid; gap: 7px; pointer-events: none;
+      padding: 8px 12px; border-radius: 6px; background: rgba(2, 6, 8, 0.78); }
+    .readout div { display: flex; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 5px; }
+    .readout span:first-child { color: var(--ink-3); }
+    .readout span:last-child { font-family: "IBM Plex Mono", monospace; }
+    .readout .sat { margin-top: 6px; border-bottom-color: rgba(127,240,214,0.35); }
+    .readout .sat span:first-child { color: var(--ink); font-weight: 500; }
+    .readout .sat span:last-child { color: var(--ink-2); }
+    body.pulse .fly-only, body.fly .pulse-only { display: none !important; }
+    .tag { font: 11px "IBM Plex Mono", monospace; color: var(--accent); letter-spacing: 0.06em; white-space: nowrap;
+      text-shadow: 0 0 6px #020405; }
+    .tag.est { color: var(--ink-3); }
+
+    .tabs { z-index: 5; background: #020405; display: flex; gap: 4px; align-items: center;
+      border: 1px solid rgba(255,255,255,0.18); border-radius: 999px; padding: 3px; }
+    .tabs .lbl { font: 11px "IBM Plex Mono", monospace; color: var(--ink-3); margin: 0 4px 0 9px; }
+    .tabs button { font: 500 12px Inter, sans-serif; color: var(--ink-2); background: none; border: 0;
+      padding: 6px 14px; border-radius: 999px; cursor: pointer; }
+    .tabs button[aria-pressed="true"] { background: rgba(127, 240, 214, 0.16); color: var(--ink); }
+    .top { position: fixed; top: 40px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; z-index: 5; }
+
+    .legend { position: fixed; left: 32px; bottom: 112px; width: 290px; padding: 12px; border-radius: 6px; background: rgba(2, 6, 8, 0.78);
+      pointer-events: none; color: var(--ink-2); font-size: 12px; display: grid; gap: 8px; }
+    .bar { height: 8px; border-radius: 2px; }
+    .bar-labels { display: flex; justify-content: space-between; font: 11px "IBM Plex Mono", monospace; color: var(--ink-3); margin-top: 3px; }
+
+    /* timeline: one circle per day, sized and coloured by that day's whole-Earth average */
+    .tl-wrap { flex: 1; display: grid; gap: 4px; min-width: 0; }
+    .timeline { position: relative; height: 54px; margin-right: 26px; cursor: pointer; touch-action: none; outline: none; }
+    .tl-line { position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: rgba(255,255,255,0.16); }
+    .tl-head { position: absolute; top: 6px; bottom: 6px; width: 1.5px; margin-left: -0.75px; background: var(--accent);
+      box-shadow: 0 0 8px rgba(127,240,214,0.7); pointer-events: none; }
+    .tl-day { position: absolute; top: 50%; transform: translate(-50%, -50%); background: none; border: 0; padding: 0; cursor: pointer; }
+    .tl-day i { display: block; border-radius: 50%; opacity: 0.72; transition: opacity .25s, box-shadow .25s; }
+    .tl-day span { position: absolute; left: calc(50% + 19px); top: 50%; transform: translateY(-50%); white-space: nowrap;
+      font: 11px "IBM Plex Mono", monospace; color: var(--ink-2); transition: color .25s; pointer-events: none; }
+    .tl-day:hover i { opacity: 1; }
+    .timeline.dense .tl-day span { left: calc(50% + 5px); top: 0; transform: translateY(-115%); }
+    .tl-day span.quiet { display: none; }
+    .tl-day.on span.quiet, .tl-day:hover span.quiet { display: block; }
+    .timeline.dense .tl-day.on span.quiet, .timeline.dense .tl-day:hover span.quiet { left: calc(50% + 9px); transform: translateY(70%); }   /* below the line, clear of the written dates */
+    .tl-day.on i { opacity: 1; box-shadow: 0 0 0 2px #020405, 0 0 0 3px var(--accent), 0 0 16px var(--glow, transparent); }
+    .tl-day.on span, .tl-day:hover span { color: var(--ink); }
+    #scrub { -webkit-appearance: none; appearance: none; width: calc(100% - 26px); height: 3px; margin: 0; border-radius: 2px;
+      background: rgba(255,255,255,0.14); cursor: pointer; }
+    #scrub::-webkit-slider-thumb { -webkit-appearance: none; width: 11px; height: 11px; border-radius: 50%; background: var(--accent); }
+    #scrub::-moz-range-thumb { width: 11px; height: 11px; border: 0; border-radius: 50%; background: var(--accent); }
+
+    footer { position: fixed; left: 44px; right: 44px; bottom: 36px; display: flex; align-items: center; gap: 14px; }
+    button.play { width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.3);
+      background: rgba(255,255,255,0.06); color: var(--ink); cursor: pointer; flex: none; }
+    .speed { display: flex; gap: 2px; border: 1px solid rgba(255,255,255,0.18); border-radius: 999px; padding: 2px; }
+    .speed button { font: 11px "IBM Plex Mono", monospace; color: var(--ink-2); background: none; border: 0; padding: 4px 9px;
+      border-radius: 999px; cursor: pointer; }
+    .speed button[aria-pressed="true"] { background: rgba(127, 240, 214, 0.16); color: var(--ink); }
+    #timeOut { font: 12px "IBM Plex Mono", monospace; color: var(--ink-2); min-width: 150px; text-align: right; }
+    #status { position: fixed; inset: 0; display: grid; place-items: center; color: var(--ink-2); pointer-events: none; }
+
+    /* clean view (V) and video recording: only the globe and the timeline */
+    html.clean .bracket, html.clean .title, html.clean nav.links, html.clean .top, html.clean .readout, html.clean .legend,
+    html.clean #playBtn, html.clean .speed, html.clean #timeOut, html.clean #scrub { display: none !important; }
+    html.clean footer { left: 14%; right: 14%; }
+    html.clean body.fly #scrub { display: block !important; }   /* fly keeps its day-progress bar */
+    #note { position: fixed; top: 24px; left: 50%; transform: translateX(-50%); z-index: 9; padding: 6px 14px; border-radius: 999px;
+      font: 12px Inter, sans-serif; color: var(--ink-2); background: rgba(2, 6, 8, 0.85); border: 1px solid rgba(255,255,255,0.14);
+      pointer-events: none; opacity: 0; transition: opacity .4s; }
+    #note.show { opacity: 1; }
+
+    @media (max-width: 760px) {
+      .title { left: 16px; top: 30px; } .readout { top: auto; bottom: 130px; right: 16px; width: 220px; }
+      .top { top: auto; bottom: 330px; flex-direction: column; align-items: center; }
+      .legend, nav.links { display: none; } footer { left: 16px; right: 16px; bottom: 20px; } #timeOut { display: none; }
+      .tl-day span { display: none; }
+    }
+  </style>
+</head>
+<body class="pulse">
+  <div id="view"></div>
+  <i class="bracket tl"></i><i class="bracket tr"></i><i class="bracket bl"></i><i class="bracket br"></i>
+
+  <div class="title">
+    <div class="eyebrow">Using PREFIRE-1 &amp; 2, Level 1B Spectral Radiance Dataset(1B-RAD) - January 2025</div>
+    <h1>Heatwave</h1>
+  </div>
+  <nav class="links" hidden>   <!-- links to the other views, hidden; remove "hidden" to show them -->
+    <a href="../poles/stack.html">Heat - monthly →</a>
+    <a href="../poles/index.html">Heat - daily →</a>
+    <!-- <a href="../index.html">← Spectral player</a> -->
+  </nav>
+
+  <div class="top">
+    <div class="tabs" role="group" aria-label="Mode">
+      <button data-mode="pulse" aria-pressed="true">Pulse</button>
+      <button data-mode="fly" aria-pressed="false">Fly</button>
+    </div>
+    <div class="tabs fly-only" role="group" aria-label="Satellite held still">
+      <span class="lbl">Hold</span>
+      <button data-ride="0" aria-pressed="true">PREFIRE-1</button>
+      <button data-ride="1" aria-pressed="false">PREFIRE-2</button>
+    </div>
+    <div class="tabs"><button id="cleanBtn" aria-pressed="false" title="Hide everything but the globe and timeline (V)">Clean view</button><button id="recBtn" aria-pressed="false" title="Record one loop of the month as a video">Record video</button></div>
+    <div class="tabs"><button id="saveImg" aria-pressed="false" title="Save a 4× resolution PNG of this view (S)">Save image</button></div>
+    <div class="tabs" id="resetView" hidden><button aria-pressed="false" title="Esc">Whole Earth</button></div>
+  </div>
+
+  <div class="readout">
+    <div class="pulse-only"><span>Day</span><span id="pDate">–</span></div>
+    <div class="pulse-only"><span>Satellite covered</span><span id="pSeen">–</span></div>
+    <div class="pulse-only sat"><span>Average of what was seen</span><span></span></div>
+    <div class="pulse-only"><span>Whole Earth</span><span id="pGlobal">–</span></div>
+    <div class="pulse-only"><span>Arctic (north of 60°)</span><span id="pNorth">–</span></div>
+    <div class="pulse-only"><span>Tropics (±23°)</span><span id="pTrop">–</span></div>
+    <div class="pulse-only"><span>Antarctic (south of 60°)</span><span id="pSouth">–</span></div>
+
+    <div class="fly-only"><span>Time (UTC)</span><span id="rTime">–</span></div>
+    <div class="fly-only sat"><span>PREFIRE-1</span><span id="s1Orbit">–</span></div>
+    <div class="fly-only"><span>Directly below</span><span id="s1Where">–</span></div>
+    <div class="fly-only"><span>Heat it sees</span><span id="s1Heat">–</span></div>
+    <div class="fly-only sat"><span>PREFIRE-2</span><span id="s2Orbit">–</span></div>
+    <div class="fly-only"><span>Directly below</span><span id="s2Where">–</span></div>
+    <div class="fly-only"><span>Heat it sees</span><span id="s2Heat">–</span></div>
+  </div>
+
+  <div class="legend">
+    <div>Heat leaving to space, W/m² (watts per square meter)</div>
+    <div><div class="bar" id="bar"></div><div class="bar-labels" id="barLabels"></div></div>
+    <div class="pulse-only">Each cluster of dots is a patch about 110 km across, roughly the size of Connecticut, showing the latest reading the two satellites took there. </div>
+    <div class="fly-only">The two satellites painting this day's measurements. Each strip is about 260 km wide, roughly London to Paris. Over a day the strips touch about half the globe.</div>
+    <div>Estimated flux: measured radiance × π. </div>
+  </div>
+
+  <footer>
+    <button id="playBtn" class="play" aria-label="Play">▶</button>
+    <div class="tl-wrap">
+      <div id="timeline" class="timeline" role="slider" aria-label="Day" tabindex="0">
+        <div class="tl-line"></div><div id="tlDays"></div><div id="tlHead" class="tl-head"></div>
+      </div>
+      <input id="scrub" class="fly-only" type="range" min="0" max="1" step="0.0001" value="0" aria-label="Time of day">
+    </div>
+    <div class="speed" role="group" aria-label="Speed">
+      <button data-s="0.5">½×</button><button data-s="1" aria-pressed="true">1×</button><button data-s="3">3×</button><button data-s="10" class="fly-only">10×</button>
+    </div>
+    <span id="timeOut">–</span>
+  </footer>
+  <div id="note"></div>
+  <div id="status">Loading January…</div>
+
+  <script type="importmap">
+    { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    } }
+  </script>
+  <script type="module" src="pulse.js"></script>
+</body>
+</html>

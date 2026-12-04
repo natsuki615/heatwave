@@ -1,0 +1,80 @@
+{
+ "satellite": "PREFIRE-1",
+ "source": "1B-RAD R01, Channel_0 total radiance x pi",
+ "t0": "2025-01-29T00:00:00Z",
+ "rows": 39271,
+ "xtrack": 8,
+ "stride": 2,
+ "value_range": [
+  120.0,
+  330.0
+ ],
+ "orbits": [
+  {
+   "orbit": 3598,
+   "start": 0,
+   "count": 2520
+  },
+  {
+   "orbit": 3599,
+   "start": 2520,
+   "count": 3836
+  },
+  {
+   "orbit": 3600,
+   "start": 6356,
+   "count": 3837
+  },
+  {
+   "orbit": 3601,
+   "start": 10193,
+   "count": 3836
+  },
+  {
+   "orbit": 3602,
+   "start": 14029,
+   "count": 3836
+  },
+  {
+   "orbit": 3603,
+   "start": 17865,
+   "count": 3307
+  },
+  {
+   "orbit": 3604,
+   "start": 21172,
+   "count": 3400
+  },
+  {
+   "orbit": 3605,
+   "start": 24572,
+   "count": 3836
+  },
+  {
+   "orbit": 3606,
+   "start": 28408,
+   "count": 1007
+  },
+  {
+   "orbit": 3610,
+   "start": 29415,
+   "count": 678
+  },
+  {
+   "orbit": 3611,
+   "start": 30093,
+   "count": 3422
+  },
+  {
+   "orbit": 3612,
+   "start": 33515,
+   "count": 3836
+  },
+  {
+   "orbit": 3613,
+   "start": 37351,
+   "count": 1920
+  }
+ ],
+ "layout": "float32 t[rows], float32 sub_lat[rows], float32 sub_lon[rows], int16 lat[rows*8], int16 lon[rows*8] (degrees x100), uint8 value[rows*8]"
+}

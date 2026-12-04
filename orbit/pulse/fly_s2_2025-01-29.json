@@ -1,0 +1,95 @@
+{
+ "satellite": "PREFIRE-2",
+ "source": "1B-RAD R01, Channel_0 total radiance x pi",
+ "t0": "2025-01-29T00:00:00Z",
+ "rows": 57604,
+ "xtrack": 8,
+ "stride": 2,
+ "value_range": [
+  120.0,
+  330.0
+ ],
+ "orbits": [
+  {
+   "orbit": 3761,
+   "start": 0,
+   "count": 2810
+  },
+  {
+   "orbit": 3762,
+   "start": 2810,
+   "count": 3923
+  },
+  {
+   "orbit": 3763,
+   "start": 6733,
+   "count": 3925
+  },
+  {
+   "orbit": 3764,
+   "start": 10658,
+   "count": 3924
+  },
+  {
+   "orbit": 3765,
+   "start": 14582,
+   "count": 3928
+  },
+  {
+   "orbit": 3766,
+   "start": 18510,
+   "count": 3431
+  },
+  {
+   "orbit": 3767,
+   "start": 21941,
+   "count": 3926
+  },
+  {
+   "orbit": 3768,
+   "start": 25867,
+   "count": 3931
+  },
+  {
+   "orbit": 3769,
+   "start": 29798,
+   "count": 3514
+  },
+  {
+   "orbit": 3770,
+   "start": 33312,
+   "count": 3924
+  },
+  {
+   "orbit": 3771,
+   "start": 37236,
+   "count": 3924
+  },
+  {
+   "orbit": 3772,
+   "start": 41160,
+   "count": 3925
+  },
+  {
+   "orbit": 3773,
+   "start": 45085,
+   "count": 3933
+  },
+  {
+   "orbit": 3774,
+   "start": 49018,
+   "count": 3924
+  },
+  {
+   "orbit": 3775,
+   "start": 52942,
+   "count": 3457
+  },
+  {
+   "orbit": 3776,
+   "start": 56399,
+   "count": 1205
+  }
+ ],
+ "layout": "float32 t[rows], float32 sub_lat[rows], float32 sub_lon[rows], int16 lat[rows*8], int16 lon[rows*8] (degrees x100), uint8 value[rows*8]"
+}
