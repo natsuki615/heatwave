@@ -12,12 +12,12 @@ Output: poles/data/poles.json, with each frame's OLR packed as uint8 (base64) fo
 Monthly mode (--year) builds the month stack instead: for each month it downloads a sample of days
 with earthaccess (needs a saved Earthdata login in ~/.netrc), grids the whole sample into one monthly
 mean per pole, deletes the raw files, and moves on. Each finished month is cached in
-data/flx_months/, so an interrupted run picks up where it stopped. Output: poles/data/months.json.
+poles/data/raw/, so an interrupted run picks up where it stopped. Output: poles/data/months.json.
 
 Usage:
-    python prepare_poles.py                       # reads data/flx/*.nc, daily frames
-    python prepare_poles.py --files data/flx --window 3 --cell 40
-    python prepare_poles.py --year 2025           # month stack, days 1,6,11,16,21,26 of each month
+    python scripts/prepare_poles.py                       # reads poles/data/raw/*.nc, daily frames
+    python scripts/prepare_poles.py --files poles/data/raw --window 3 --cell 40
+    python scripts/prepare_poles.py --year 2025           # month stack, days 1,6,11,16,21,26 of each month
 """
 
 import argparse
@@ -106,7 +106,7 @@ def months_mode(year, sample_days, cell, out_path, sat=1):
     earthaccess.login(strategy="netrc")
     radius = 2 * R_EARTH * np.sin(np.radians((90 - EDGE_LAT) / 2))
     n = int(np.ceil(2 * radius / cell))
-    cache = Path("data/flx_months"); cache.mkdir(parents=True, exist_ok=True)
+    cache = Path("poles/data/raw"); cache.mkdir(parents=True, exist_ok=True)
     out = {"cell_km": cell, "n": n, "radius_km": radius, "edge_lat": EDGE_LAT, "olr_range": [OLR_MIN, OLR_MAX],
            "year": year, "sample_days": sample_days, "months": [], "orbits": [], "day_dates": [],
            "poles": {"arctic": {}, "antarctic": {}}}
@@ -202,7 +202,7 @@ def add_days(year, months, extra_days, cell, sat=1):
     earthaccess.login(strategy="netrc")
     radius = 2 * R_EARTH * np.sin(np.radians((90 - EDGE_LAT) / 2))
     n = int(np.ceil(2 * radius / cell))
-    cache = Path("data/flx_months")
+    cache = Path("poles/data/raw")
     for month in months:
         tag = f"{year}-{month:02d}"
         npz = cache / f"{tag}.npz"
@@ -260,7 +260,7 @@ def resample_months(year, months, days, cell, sat=1, min_orbits=10):
     earthaccess.login(strategy="netrc")
     radius = 2 * R_EARTH * np.sin(np.radians((90 - EDGE_LAT) / 2))
     n = int(np.ceil(2 * radius / cell))
-    cache = Path("data/flx_months"); cache.mkdir(parents=True, exist_ok=True)
+    cache = Path("poles/data/raw"); cache.mkdir(parents=True, exist_ok=True)
     search = lambda iso: earthaccess.search_data(short_name=f"PREFIRE_SAT{sat}_2B-FLX", version="R01",
                                                  temporal=(iso, iso + "T23:59:59"))
     for month in months:
@@ -303,7 +303,7 @@ def resample_months(year, months, days, cell, sat=1, min_orbits=10):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--files", default="data/flx", help="folder of PREFIRE_SAT*_2B-FLX .nc files")
+    ap.add_argument("--files", default="poles/data/raw", help="folder of PREFIRE_SAT*_2B-FLX .nc files")
     ap.add_argument("--cell", type=float, default=40.0, help="grid cell size, km")
     ap.add_argument("--window", type=int, default=3, help="days averaged into each frame")
     ap.add_argument("--out", default=None, help="output JSON (default poles/data/poles.json, or months.json with --year)")

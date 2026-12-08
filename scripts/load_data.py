@@ -13,7 +13,7 @@ results = earthaccess.search_data(
 )
 
 # 3. Download the first file chunk (a single orbital path sweep)
-downloaded_files = earthaccess.download(results[0:1], local_path="./data")
+downloaded_files = earthaccess.download(results[0:1], local_path="./player/data/raw")
 
 # 4. Open it as a linear sequential dataset
 ds = xr.open_dataset(downloaded_files[0])

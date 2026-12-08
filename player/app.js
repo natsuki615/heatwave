@@ -544,10 +544,10 @@ window.addEventListener("resize", () => { mapBase = null; track && render(); });
 
 // load the exported orbits; the path is relative to index.html in the project root (served over http)
 updatePitchLabel();
-fetch("player/data/track.json")
+fetch("data/track.json")
   .then((r) => (r.ok ? r.json() : Promise.reject()))
   .then(loadTrack)
   .catch(() => {
-    $("source").textContent = "No data loaded: run prepare_data.py to create player/data/track.json, serve the project folder, or use Load track.json";
+    $("source").textContent = "No data loaded: run scripts/prepare_data.py to create player/data/track.json, serve the project folder, or use Load track.json";
   });
 requestAnimationFrame(tick);

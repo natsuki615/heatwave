@@ -1,5 +1,4 @@
-# raw PREFIRE granules (hundreds of MB); regenerate player/data/track.json with prepare_data.py
-/data/
+# raw PREFIRE files and per-day grids (about 1 GB); made or downloaded by scripts/
+**/data/raw/
 .DS_Store
 __pycache__/
-

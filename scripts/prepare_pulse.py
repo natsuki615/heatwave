@@ -2,7 +2,7 @@
 Build the data for the pulsing globe (orbit/pulse.html) from PREFIRE 1B-RAD, both satellites.
 
 Usage:
-    python prepare_pulse.py --year 2025 --month 1 --days 1 6 11 16 21 26
+    python scripts/prepare_pulse.py --year 2025 --month 1 --days 1 6 11 16 21 26
 
 Raw orbit files are streamed: each satellite-day is downloaded to a temporary folder, reduced, and
 deleted straight away, so nothing raw stays on disk (peak ~450 MB while one day is in flight).
@@ -11,7 +11,7 @@ Needs a saved Earthdata login in ~/.netrc.
 Heat value: Channel_0 total radiance x pi, an approximate flux in W/m2.
 2B-FLX can't be used here: it only computes flux poleward of 60 degrees.
 
-Output (orbit/pulse/):
+Output (orbit/data/):
   grid.bin / grid.json   whole-globe cells (~1 degree, equal area). Per sampled day: the value
                          (gaps filled from the month mean) and which satellites measured it.
   fly_s{N}_{date}.bin/json   that satellite's raw track for that day: t, sub-point, 8 footprints and values per row,
@@ -113,7 +113,7 @@ def main():
     ap.add_argument("--days", type=int, nargs="+", default=[1, 6, 11, 16, 21, 26])
     ap.add_argument("--sats", type=int, nargs="+", default=[1, 2])
     ap.add_argument("--stride", type=int, default=2, help="fly tracks: keep every Nth snapshot")
-    ap.add_argument("--out", type=Path, default=Path("orbit/pulse"))
+    ap.add_argument("--out", type=Path, default=Path("orbit/data"))
     ap.add_argument("--cache", type=Path, default=None, help="where per-day sums are kept for resuming")
     a = ap.parse_args()
 

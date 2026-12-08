@@ -3,12 +3,12 @@ Export PREFIRE 1B-RAD granules into a compact JSON track for the spectral player
 
 Usage:
     # download the first granule on a date (needs a free NASA Earthdata login)
-    python prepare_data.py --download --sat 1 --date 2025-01-01
+    python scripts/prepare_data.py --download --sat 1 --date 2025-01-01
 
     # or convert granules you already have: one file, several, or a folder of them.
     # Orbits are merged in time order; --stride keeps it a listenable length.
-    python prepare_data.py --file data/PREFIRE_SAT1_1B-RAD_R01_....nc
-    python prepare_data.py --file data/my_orbits/ --stride 10
+    python scripts/prepare_data.py --file player/data/raw/PREFIRE_SAT1_1B-RAD_R01_....nc
+    python scripts/prepare_data.py --file player/data/raw/ --stride 10
 
 Output: player/data/track.json (the player auto-loads it when served over http).
 
@@ -264,10 +264,10 @@ def main():
                    help="also drop quality flag 1 (uncategorized); flag 2 (bad) is always dropped")
     p.add_argument("--keep-empty", action="store_true",
                    help="keep frames where every channel is missing (dropped by default)")
-    p.add_argument("--out", type=Path, default=Path(__file__).parent / "player/data/track.json")
+    p.add_argument("--out", type=Path, default=Path(__file__).parent.parent / "player/data/track.json")
     args = p.parse_args()
 
-    paths = download(args.sat, args.date, args.version, Path("data"), args.count) if args.download else args.files
+    paths = download(args.sat, args.date, args.version, Path(__file__).parent.parent / "player/data/raw", args.count) if args.download else args.files
     export(paths, args.out, args.stride, args.max_frames, args.good_only, args.keep_empty)
 
 

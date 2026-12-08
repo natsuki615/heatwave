@@ -3,7 +3,7 @@
 //           ~1° patch; bright where the satellites measured it that day, dim where it shows the month mean.
 //   Fly   - pick a day and watch PREFIRE-1 & 2 paint it: one satellite holds still at the top and the
 //           Earth turns beneath it.
-// Data: orbit/pulse/grid.{json,bin} and fly_s{1,2}_{date}.{json,bin}, made by prepare_pulse.py.
+// Data: orbit/data/grid.{json,bin} and fly_s{1,2}_{date}.{json,bin}, made by scripts/prepare_pulse.py.
 
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -230,8 +230,8 @@ let grid;   // { days, N, cells, mean[], day[i][], seen[i][], stats[i] }
 
 async function loadGrid() {
   // always revalidate: a cached grid.bin from an older run would not match a newer grid.json
-  const meta = await (await fetch("pulse/grid.json", { cache: "no-cache" })).json();
-  const buf = new Uint8Array(await (await fetch("pulse/grid.bin", { cache: "no-cache" })).arrayBuffer());
+  const meta = await (await fetch("data/grid.json", { cache: "no-cache" })).json();
+  const buf = new Uint8Array(await (await fetch("data/grid.bin", { cache: "no-cache" })).arrayBuffer());
   const C0 = meta.cells, N0 = meta.days.length;
   if (buf.length !== C0 * (1 + 2 * N0)) throw new Error("grid.bin does not match grid.json - rerun prepare_pulse.py");
   const C = meta.cells, N = meta.days.length, [vlo, vhi] = meta.value_range;
@@ -460,8 +460,8 @@ const flyCache = new Map();   // day index -> { sats, tStart, tEnd, total, objec
 let fly = null;
 
 async function fetchTrack(name) {
-  const meta = await (await fetch(`pulse/${name}.json`, { cache: "no-cache" })).json();
-  const buf = await (await fetch(`pulse/${name}.bin`, { cache: "no-cache" })).arrayBuffer();
+  const meta = await (await fetch(`data/${name}.json`, { cache: "no-cache" })).json();
+  const buf = await (await fetch(`data/${name}.bin`, { cache: "no-cache" })).arrayBuffer();
   const n = meta.rows, X = meta.xtrack;
   let o = 0;
   const T = Float64Array.from(new Float32Array(buf, o, n)); o += 4 * n;
