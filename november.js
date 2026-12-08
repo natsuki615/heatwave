@@ -4,7 +4,7 @@
 //   close   - click an Earth: it fills the screen and plays November day by day.
 //   diff    - 2026 minus the earlier years, with a short guided tour of what changed.
 // Data: data/globe.{json,bin}, made by scripts/build_november.py. Look and shaders follow orbit/pulse.js.
-// Links: #slide=2  #compare  #close=2026  #diff  #region=gulf (combine with &). Add ?kiosk to return to the start after 2 idle minutes.
+// Links: #slide=2  #compare  #close=2026  #diff  #region=gulf (combine with &). Returns to the first slide after 1 idle minute; ?idle=30 changes the seconds, ?idle=0 turns it off.
 
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -21,7 +21,7 @@ const SUB = 2, RELIEF = 1.4, DOT_GAIN = 0.6;
 const DAY_SEC = 1.5;               // seconds per day in the close-up
 const MOVE = 1.2;                  // seconds for an Earth to grow or the camera to turn
 const DIST = 54.6, FIT = 0.325;    // camera distance, tan(half field of view) when one Earth fills the screen
-const IDLE = new URLSearchParams(location.search).has("kiosk") ? 120 : 0;
+const IDLE = +(new URLSearchParams(location.search).get("idle") ?? 60);   // seconds without a touch before returning to the first slide
 const PITTSBURGH = [40.44, -79.99];
 
 // the opening slides. aim = where the globe faces [lat, lon], box = outline the central Pacific, scale = show the colour bar
@@ -510,6 +510,7 @@ canvas.addEventListener("pointermove", (e) => { if (!e.buttons && meta) canvas.s
 
 let lastTouch = performance.now();
 for (const ev of ["pointerdown", "pointermove", "keydown", "wheel"]) addEventListener(ev, () => { lastTouch = performance.now(); }, { passive: true });
+document.addEventListener("visibilitychange", () => { lastTouch = performance.now(); });      // time in another tab doesn't count
 
 // ---------------------------------------------------------------- frame
 
@@ -560,7 +561,7 @@ function tick(now) {
     camera.position.copy(vec(la, lo, d)); if (cam.k >= 1) cam = null;
   }
   controls.update();
-  if (IDLE && now - lastTouch > IDLE * 1000) { lastTouch = now; if (mode !== "intro" || slide) startOver(); }
+  if (IDLE && now - lastTouch > IDLE * 1000) { lastTouch = now; if (mode !== "intro" || slide) startOver(); else turnTo(...SLIDES[0].aim); }
   moveFlows(now, dt);
   composer.render(); placeLabels();
   requestAnimationFrame(tick);

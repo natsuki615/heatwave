@@ -27,8 +27,6 @@
     .eyebrow { font: 11px "IBM Plex Mono", monospace; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-3); }
     h1 { margin: 6px 0 6px; font: 600 26px/1.1 Inter, sans-serif; letter-spacing: -0.01em; }
     .sub { color: var(--ink-2); }
-    nav.links { position: fixed; top: 176px; left: 44px; display: grid; gap: 4px; font-size: 12px; justify-items: start; }
-    nav.links a { color: var(--ink-3); text-decoration: none; } nav.links a:hover { color: var(--ink); }
 
     .tabs { z-index: 5; background: #020405; position: fixed; top: 40px; left: 50%; transform: translateX(-50%); display: flex; gap: 4px;
       border: 1px solid rgba(255,255,255,0.18); border-radius: 999px; padding: 3px; }
@@ -66,7 +64,7 @@
     @media (max-width: 760px) {
       .title { left: 16px; top: 30px; } .tabs { top: auto; bottom: 20px; }
       .months { top: auto; bottom: 70px; right: 16px; width: 210px; } .months .note { display: none; }
-      .legend, nav.links { display: none; }
+      .legend { display: none; }
       footer { left: 16px; right: 16px; bottom: 16px; } #monthOut { min-width: 0; }
     }
   </style>
@@ -79,7 +77,6 @@
     <div class="eyebrow" id="eyebrow">PREFIRE 2B-FLX - month by month</div>
     <h1 id="poleName">Arctic heat, month by month</h1>
   </div>
-  <nav class="links"><a href="index.html">Heat - daily →</a><a href="../orbit/pulse.html">Heatwave →</a><!-- <a href="../player/index.html">← Spectral player</a> --></nav>
 
   <div class="tabs" role="group" aria-label="Pole">
     <button data-pole="arctic" aria-pressed="true">Arctic</button>

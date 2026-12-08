@@ -41,7 +41,7 @@ From this folder:
 python -m http.server
 ```
 
-Then open http://localhost:8000. Add `?kiosk` to the address to return to the first slide after two idle minutes.
+Then open http://localhost:8000. After one minute without a touch, the slideshow returns to its first slide. Add `?idle=30` to the address to change the number of seconds, or `?idle=0` to turn this off.
 
 The data the pages need is already included. To rebuild the slideshow's data, you need a free [NASA Earthdata](https://urs.earthdata.nasa.gov) login saved in `~/.netrc`:
 
