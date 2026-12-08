@@ -5,7 +5,7 @@ const $ = (id) => document.getElementById(id);
 // ---------------------------------------------------------------- data
 
 let track = null;
-let scene = 0;
+let scene = 0;          // which of the 8 side-by-side spots to play (0-7)
 let frame = 0;
 let anomalyBase = null; // trailing moving average per scene, built lazily
 
@@ -108,7 +108,7 @@ let prevVals = null;
 function initAudio() {
   ctx = new AudioContext();
   master = ctx.createGain();
-  master.gain.value = $("vol").value / 100;
+  master.gain.value = 0.6;         // overall volume, 0 to 1
   const comp = ctx.createDynamicsCompressor();
   comp.threshold.value = -18;
   comp.ratio.value = 4;
@@ -413,11 +413,9 @@ function updateReadouts() {
   $("rFrame").textContent = `${frame + 1} / ${track.n_frames}`;
   const orbits = track.orbits ?? [{ start_frame: 0 }];
   const k = orbits.findLastIndex((o) => o.start_frame <= frame);
-  const into = (secs - (track.frame_seconds[orbits[k].start_frame] ?? 0)) / 60;
-  $("tOut").textContent = orbits.length > 1
-    ? `orbit ${k + 1} / ${orbits.length} · ${into.toFixed(1)} min in`
-    : `${into.toFixed(1)} min into orbit`;
+  $("tOut").textContent = `orbit ${k + 1} / ${orbits.length}`;
   $("scrub").value = frame;
+  $("scrub").parentElement.style.setProperty("--p", frame / Math.max(1, track.n_frames - 1));   // how far the beam of light reaches
 }
 
 function render() {
@@ -470,10 +468,6 @@ function loadTrack(raw) {
   mapBase = null;
   frame = 0;
   scene = Math.min(scene, track.n_scenes - 1);
-  $("source").textContent = track.source;
-  $("scene").innerHTML = Array.from({ length: track.n_scenes }, (_, s) =>
-    `<option value="${s}">Scene ${s + 1}${s === 0 ? "(swath edge)" : s === track.n_scenes - 1 ? "(swath edge)" : ""}</option>`).join("");
-  $("scene").value = scene;
   $("scrub").max = track.n_frames - 1;
   buildVoices();
   render();
@@ -486,33 +480,15 @@ function updatePitchLabel() {
 $("playBtn").onclick = () => setPlaying(!playing);
 $("scrub").oninput = (e) => seek(+e.target.value);
 $("rate").oninput = (e) => { $("rateOut").textContent = e.target.value; };
-$("vol").oninput = (e) => master && master.gain.setTargetAtTime(e.target.value / 100, ctx.currentTime, 0.05);
 $("mode").onchange = () => buildVoices();
 $("norm").onchange = () => { prevVals = null; render(); };
 $("lowConf").onchange = () => render();
-$("scene").onchange = (e) => { scene = +e.target.value; anomalyBase = null; prevVals = null; render(); };
 for (const id of ["fLow", "fHigh"]) {
   $(id).oninput = () => {
     updatePitchLabel();
     if (ctx && $("mode").value === "chorus") voices.forEach((v) => v.osc.frequency.setTargetAtTime(chorusFreq(v.c), ctx.currentTime, 0.05));
   };
 }
-
-async function readFile(file) {
-  try {
-    loadTrack(JSON.parse(await file.text()));
-  } catch (err) {
-    $("source").textContent = `Could not read ${file.name}: ${err.message}`;
-  }
-}
-$("fileInput").onchange = (e) => e.target.files[0] && readFile(e.target.files[0]);
-document.addEventListener("dragover", (e) => { e.preventDefault(); document.body.classList.add("dragging"); });
-document.addEventListener("dragleave", () => document.body.classList.remove("dragging"));
-document.addEventListener("drop", (e) => {
-  e.preventDefault();
-  document.body.classList.remove("dragging");
-  if (e.dataTransfer.files[0]) readFile(e.dataTransfer.files[0]);
-});
 
 document.addEventListener("keydown", (e) => {
   if (e.target.tagName === "SELECT" || !track) return;
@@ -548,6 +524,7 @@ fetch("data/track.json")
   .then((r) => (r.ok ? r.json() : Promise.reject()))
   .then(loadTrack)
   .catch(() => {
-    $("source").textContent = "No data loaded: run scripts/prepare_data.py to create player/data/track.json, serve the project folder, or use Load track.json";
+    $("source").hidden = false;
+    $("source").textContent = "No data loaded: run scripts/prepare_data.py to create player/data/track.json and serve the project folder";
   });
 requestAnimationFrame(tick);

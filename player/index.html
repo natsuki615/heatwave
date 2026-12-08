@@ -3,23 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>PREFIRE Spectral Player</title>
+  <title>Hear the PREFIRE Spectral Radiance Dataset from November 27th, 2026</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header>
     <div class="title">
-      <h1>PREFIRE <span>spectral player</span></h1>
-      <p id="source">loading…</p>
+      <h1>Hear the PREFIRE Spectral Radiance Dataset from November 27th, 2026</h1>
+      <p id="source" hidden></p>   <!-- only shown if the data fails to load -->
     </div>
     <div class="file-actions">
-      <nav class="page-links">
-        <a href="../poles/stack.html">Heat - monthly →</a>
-        <a href="../poles/index.html">Heat - daily →</a>
-        <a href="../orbit/pulse.html">Heatwave →</a>
-      </nav>
       <a class="button ghost" href="guide.html">What am I hearing?</a>
-      <label class="ghost button">Load track.json<input id="fileInput" type="file" accept=".json" hidden></label>
     </div>
   </header>
 
@@ -53,7 +47,7 @@
           <select id="mode">
             <option value="chorus">Spectral chorus(63 sines)</option>
             <option value="harmonic">Harmonic series(Earth's timbre)</option>
-            <option value="pluck">Pentatonic notes</option>
+            <option value="pluck" selected>Pentatonic notes</option>
           </select>
         </label>
         <label>Values
@@ -70,9 +64,6 @@
             <option value="mute">Mute</option>
           </select>
         </label>
-        <label>Cross-track scene
-          <select id="scene"></select>
-        </label>
         <label><span>Tick rate <output id="rateOut">8</output>/s</span>
           <input id="rate" type="range" min="1" max="40" value="8">
         </label>
@@ -82,16 +73,13 @@
             <input id="fHigh" type="range" min="500" max="6000" value="2400">
           </span>
         </label>
-        <label>Volume
-          <input id="vol" type="range" min="0" max="100" value="60">
-        </label>
       </div>
     </aside>
   </main>
 
   <footer class="transport">
     <button id="playBtn" class="play" aria-label="Play">▶</button>
-    <input id="scrub" type="range" min="0" max="0" value="0">
+    <div class="beam"><i></i><input id="scrub" type="range" min="0" max="0" value="0" aria-label="Position in the track"></div>
     <span id="tOut" class="mono">0 / 0</span>
   </footer>
 

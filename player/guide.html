@@ -50,7 +50,7 @@
   <header>
     <div class="title">
       <h1>What am I hearing? <span>PREFIRE spectral player</span></h1>
-      <p>Examples come from the same model that drives the demo orbit. Press ▶ to hear any of them.</p>
+      <p id="status">Every example is a real PREFIRE measurement from November 27, 2026. Press ▶ to hear it.</p>
     </div>
     <a class="button ghost" href="index.html">← Back to player</a>
   </header>
@@ -60,18 +60,19 @@
       Everything on Earth glows in infrared heat. PREFIRE splits that glow into <strong>63 channels</strong>, like 63 very
       narrow colors from 1 to 53 µm. Each channel effectively reports <strong>the temperature of whatever it can see</strong>.
       Some wavelengths pass straight through the air and see the ground. Others are absorbed by CO₂ or water vapour, so all
-      they see is cold air high up. The player gives each channel its own tone. A <strong>warmer</strong> view makes the
-      tone <strong>louder</strong>.
+      they see is cold air high up. The examples here give each channel its own tone, as in the player's
+      Spectral chorus sound. A <strong>warmer</strong> view makes the tone <strong>louder</strong>.
     </p>
 
     <h2>1. One tick, decoded</h2>
     <p>
-      This is a single tick from over a clear tropical ocean. Read it left to right. The ground is about 300 K, but some
-      channels report far colder, because something in the air blocks their view of the surface.
+      This is a single tick from over the Arabian Sea, off the west coast of India, under what looks like clear sky. Read it left
+      to right. The window channels see almost to the warm sea, at about 296 K (23 °C). Others report far colder, because
+      something in the air blocks their view. The small dots are channels NASA marks as low confidence.
     </p>
     <div class="panel chart" id="tickChart">
       <div class="chart-title">
-        <h3>What each channel sees for a clear tropical ocean during daytime</h3>
+        <h3>What each channel sees over the Arabian Sea</h3>
         <button id="playTick"><span class="play-mini">▶</span> Hear this tick</button>
       </div>
       <svg></svg>
@@ -80,13 +81,13 @@
 
     <h2>2. Same instrument, different places</h2>
     <p>
-      The shape of the spectrum changes with what's below. Listen for <strong>which part of the chord drops out</strong>.
-      Clouds quieten the window channels. Dry polar air lets the far-infrared channels see down to the surface, which is
-      exactly what PREFIRE was launched to measure.
+      The shape of the spectrum changes with what's below. Each button plays the clear sea first, then the place, so you can
+      hear <strong>how much of the chord drops out</strong>. Cold places are nearly silent. In Greenland's dry air the
+      far-infrared sees almost as far down as the window does. Measuring that polar heat is what PREFIRE was launched for.
     </p>
     <div class="panel chart" id="placesChart">
       <div class="chart-title">
-        <h3>Temperature seen per channel, four scenes</h3>
+        <h3>Temperature seen per channel, four places</h3><span>only channels NASA rates good</span>
       </div>
       <div class="legend" id="placesLegend"></div>
       <svg></svg>
@@ -109,35 +110,37 @@
     <table>
       <thead><tr><th>Sound mode</th><th>One channel becomes…</th><th>Listen for</th></tr></thead>
       <tbody>
+        <tr><td>Pentatonic notes<br>(the player starts here)</td><td>A note that only sounds when the channel changes quickly.</td>
+          <td>Edges: coastlines, cloud boundaries, the ice edge. A high note means warming; a lower, softer one means cooling. The low hum underneath rises as the view warms.</td></tr>
         <tr><td>Spectral chorus</td><td>A steady sine tone at a fixed pitch (above). Its volume follows the channel.</td>
-          <td>Chords thinning or filling in. Over cloud, the middle register (window, ~280–400 Hz) fades while the bass holds. At the poles, the whole chord goes quiet.</td></tr>
+          <td>Chords thinning or filling in. Over tall storms and at the poles, the whole chord goes quiet. Over hot ground, the middle register (window, ~290–380 Hz) stands out.</td></tr>
         <tr><td>Harmonic series</td><td>One overtone of a single note. The longest wavelength is the fundamental.</td>
           <td>Timbre, not melody. The root note rises as the scene warms (window temperature), and the tone colour changes with the spectrum's shape.</td></tr>
-        <tr><td>Pentatonic plucks</td><td>A note that only sounds when the channel changes quickly.</td>
-          <td>Edges: coastlines, cloud boundaries, the ice edge. A high pluck means warming; a lower, softer one means cooling. Silence means nothing is changing.</td></tr>
       </tbody>
     </table>
 
     <h2>4. Reading the cascade over one orbit</h2>
     <p>
-      This is the whole demo orbit (about 95 minutes) on one screen. It's the player's cascade turned on its side, with
-      time running left to right. The top line is the window temperature, which roughly tracks the surface. Below it,
-      each row is a channel, with the highest pitch at the top, and brightness shows how warm that channel is compared
-      with the rest of the orbit.
+      This is orbit 9 of the 15 in the player, from the tropics up to the Arctic, down across Africa, and on to Antarctica. It's the
+      player's cascade turned on its side, with time running left to right. It covers 79 minutes; the last part of the orbit
+      has no usable data. The top line is the window temperature, which follows the ground or the cloud tops. Below it, each
+      row is a channel, with the highest pitch at the top, and brightness shows how warm that channel is compared with the rest
+      of the day.
     </p>
     <div class="panel chart" id="orbitChart">
-      <div class="chart-title"><h3>Window temperature and all 63 channels of the Demo orbit</h3><span>click anywhere to hear that moment</span></div>
+      <div class="chart-title"><h3>Window temperature and all 63 channels, orbit 9</h3><span>click anywhere to hear that moment</span></div>
       <svg></svg>
     </div>
     <p class="hint">
-      Things to spot: whole columns go dark at the poles (everything is cold). In the tropics, dark streaks appear only
-      in the middle rows; those are cloud tops blocking the window. The CO₂ rows (around 15 µm) change slowly and smoothly, because
-      they see the upper air, not the clouds. They're the slow drift under everything. The Sunlight rows switch off on the night
-      side, and the thin dark line through the far-infrared is a masked detector, which stays silent.
+      Things to spot: the thin dark streaks near the equator are tall storms over Africa. Their tops are so cold and high that
+      nearly every row goes dark at once. Minutes after the coldest one, over Angola, the satellite reaches hot ground in
+      Namibia, 100 K warmer. The window rows swing the most, because they see the ground or the cloud tops directly. The dark
+      horizontal bands are channels that are switched off, which stay silent. The faded rows at the bottom are low confidence,
+      so patterns there may come from the instrument and not from Earth.
     </p>
   </div>
 
   <script src="model.js"></script>
-  <script src="guide.js"></script>
+  <script type="module" src="guide.js"></script>
 </body>
 </html>
