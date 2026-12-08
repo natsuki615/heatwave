@@ -38,10 +38,28 @@ const SLIDES = [
       "A broken vortex can send cold Arctic air down south, but Pittsburgh’s November still ended about 4 °F warmer than average.",
       "So why is it still warm? El Niño is a big suspect, and we can look for it using satellite maps that show heat leaving Earth"],
     source: "Vortex: CNN, November 12, 2026, and Severe Weather Europe. Temperature: National Weather Service Pittsburgh." },
-  { aim: [12, -122], scale: true, head: "Looking for El&nbsp;Niño from space", next: "Compare three Novembers →",
+  { aim: [12, -122], scale: true, head: "Looking for El&nbsp;Niño from space", 
     text: ["Here, we use two small NASA satellites, called PREFIRE, that measures the heat Earth sends out to space.",
       "<b>Red and raised:</b> a lot of heat gets out, from warm land or sea under clear sky.<br><b>Blue and low:</b> little heat gets out, because of ice or the cold tops of tall storm clouds."],
     source: "Heat: NASA PREFIRE satellites. This globe is the average for November 1–28, 2026." },
+  { aim: [6, -172], places: true, head: "Four places to look", next: "Compare three Novembers →",
+    text: ["El Niño tends to push storms and winds around in a familiar way. If it’s at work this year, these four places should show evidence."],
+    source: "The arrows illustrate a typical El Niño, described by NOAA. They are not measurements." },
+];
+
+// the "four places" slide: each place in turn, where the globe faces, and why it matters
+const PLACES = [
+  { r: "pacific", aim: [6, -172], why: "Warm water spreads to the pacific, and tall storms follow it." },
+  { r: "indonesia", aim: [4, 148], why: "Storms usually gather here, but El Niño would draw them away." },
+  { r: "gulf", aim: [24, -108], why: "The jet stream shifts south, bringing more storms." },
+  { r: "namerica", aim: [36, -108], why: "Mild Pacific air spreads across the north." },
+];
+const PLACE_SEC = 5;               // seconds on each place
+// arrows drawn on the globe: which places they belong to, and their path as [lat, lon > 0 going east]
+const FLOWS = [
+  { r: ["pacific", "indonesia"], color: "#a9d4ff", size: 46, wide: 5, n: 70, speed: 0.16, path: [[-2, 122], [2, 145], [2, 170], [0, 195], [0, 214]] },   // storms
+  { r: ["gulf"], color: "#ffffff", size: 15, wide: 2.2, n: 90, speed: 0.34, path: [[36, 190], [36, 212], [31, 236], [27, 258], [28, 276], [34, 294]] },    // jet stream
+  { r: ["namerica"], color: "#ffb37a", size: 26, wide: 5, n: 80, speed: 0.2, path: [[44, 200], [50, 222], [51, 242], [49, 262], [46, 280]] },              // mild air
 ];
 
 // names, camera aim [lat, lon] and the tour's words. Numbers are filled in from globe.json.
@@ -146,14 +164,14 @@ composer.addPass(new EarthsPass()); composer.addPass(bloom); composer.addPass(ne
 
 const dotMaterial = (div) => new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-  uniforms: { uMix: { value: 1 }, uSize: { value: 90 }, uFront: { value: div ? 1 : 0 } },
+  uniforms: { uMix: { value: 1 }, uSize: { value: 90 }, uFront: { value: div ? 1 : 0 }, uDim: { value: 1 } },
   vertexShader: `
     attribute float aA, aB, aLA, aLB;
-    uniform float uMix, uSize, uFront;
+    uniform float uMix, uSize, uFront, uDim;
     varying vec3 vC;
     ${COLOUR_GLSL}
     void main() {
-      float v = clamp(mix(aA, aB, uMix), 0.0, 1.0), light = 1.9 * mix(aLA, aLB, uMix);
+      float v = clamp(mix(aA, aB, uMix), 0.0, 1.0), light = 1.9 * uDim * mix(aLA, aLB, uMix);
       vec3 p = position * (${(R * 1.002).toFixed(3)} + v * ${RELIEF.toFixed(2)});
       vC = ${div ? "pow(diverge(v), vec3(2.2)) * (0.1 + 0.5 * abs(v * 2.0 - 1.0))" : "pow(turbo(v), vec3(2.2)) * (0.13 + 0.2 * v)"} * light;
       vec4 mv = modelViewMatrix * vec4(p, 1.0);
@@ -238,6 +256,63 @@ async function load() {
     fadeTo(q, first, 0);
     addLines(q, land);
   }
+  addFlows(globes[2]);
+}
+
+// the moving arrows of the "four places" slide
+function addFlows(q) {
+  const lift = R + RELIEF + 0.5, at = (p) => vec(p.x, p.y, lift);
+  for (const f of FLOWS) {
+    f.curve = new THREE.CatmullRomCurve3(f.path.map(([la, lo]) => new THREE.Vector3(la, lo, 0)));
+    f.group = new THREE.Group(); f.group.visible = false; f.on = 0; q.group.add(f.group);
+    f.line = new THREE.MeshBasicMaterial({ color: f.color, transparent: true, depthWrite: false });
+    const pts = Array.from({ length: 41 }, (_, i) => at(f.curve.getPoint(i / 40))), tip = pts[40], dir = tip.clone().sub(pts[39]).normalize();
+    f.group.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 80, 0.05, 6), f.line));
+    const head = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.95, 20), f.line);
+    head.position.copy(tip).addScaledVector(dir, 0.4); head.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); f.group.add(head);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(f.n * 3), 3)); geo.setAttribute("aT", new THREE.BufferAttribute(new Float32Array(f.n), 1));
+    f.seed = Array.from({ length: f.n }, () => [Math.random(), (Math.random() + Math.random() - 1) * f.wide]);      // start along the path, distance to its side
+    geo.setAttribute("aSize", new THREE.BufferAttribute(Float32Array.from({ length: f.n }, () => 0.5 + 0.7 * Math.random()), 1));
+    f.dots = new THREE.Points(geo, new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, uniforms: { uSize: { value: 1 }, uOn: { value: 0 }, uColor: { value: new THREE.Color(f.color) } },
+      vertexShader: `attribute float aT, aSize; uniform float uSize; varying float vA;
+        void main() { vA = smoothstep(0.0, 0.2, aT) * smoothstep(1.0, 0.8, aT); vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv;
+          vA *= smoothstep(0.15, 0.5, dot(normalize(normalMatrix * position), normalize(-mv.xyz)));   // fade toward the edge of the globe
+          gl_PointSize = aSize * uSize / -mv.z * ${(54.6 - 11).toFixed(1)}; }`,
+      fragmentShader: `uniform float uOn; uniform vec3 uColor; varying float vA;
+        void main() { float d = length(gl_PointCoord - 0.5); gl_FragColor = vec4(uColor, 0.42 * uOn * vA * smoothstep(0.5, 0.05, d)); }`,
+    }));
+    f.dots.frustumCulled = false; f.group.add(f.dots);
+  }
+}
+const CALM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let place = 0, placeT = 0, placeAuto = true;
+const onPlaces = () => mode === "intro" && !!SLIDES[slide].places;
+function setPlace(i, auto) { place = i; placeT = 0; placeAuto = auto; turnTo(...PLACES[i].aim); paintPlace(); }
+function paintPlace() {
+  const here = PLACES[place].r;
+  for (const b of document.querySelectorAll("#iBody .place-row")) b.setAttribute("aria-pressed", b.dataset.r === here);
+  for (const t of placeTags) t.classList.toggle("on", t.dataset.r === here);
+  for (const r of KEYS) globes[2].outline[r].material.color.set(!onPlaces() ? "#b4bcc0" : r === here ? "#ffffff" : "#59636a");
+}
+function moveFlows(now, dt) {
+  const show = onPlaces(), dim = globes[2].points.material.uniforms.uDim;
+  dim.value += ((show ? 0.5 : 1) - dim.value) * Math.min(1, dt * 4);
+  if (show && placeAuto && !CALM && (placeT += dt) > PLACE_SEC) setPlace((place + 1) % PLACES.length, true);
+  for (const f of FLOWS) {
+    f.on = clamp(f.on + (show && f.r.includes(PLACES[place].r) ? dt : -dt) * 2);
+    f.group.visible = f.on > 0;
+    if (!f.on) continue;
+    f.line.opacity = 0.75 * f.on;
+    const u = f.dots.material.uniforms, pos = f.dots.geometry.attributes.position, aT = f.dots.geometry.attributes.aT;
+    u.uOn.value = f.on; u.uSize.value = f.size * aimCamera(globes[2]) * renderer.getPixelRatio();
+    f.seed.forEach(([s, side], i) => {
+      const t = (s + (CALM ? 0 : (now / 1000) * f.speed)) % 1, p = f.curve.getPoint(t);
+      vec(p.x + side, p.y, R + RELIEF + 0.4).toArray(pos.array, i * 3); aT.array[i] = t;
+    });
+    pos.needsUpdate = aT.needsUpdate = true;
+  }
 }
 
 // coastlines and region outlines, drawn level so they stay smooth whatever the dots do
@@ -305,7 +380,7 @@ function startOver() { region = "pacific"; if (base !== "both") setBase("both");
 function setSlide(n) {
   if (n < 0) return;
   if (n >= SLIDES.length) return setMode("compare");
-  slide = n; turnTo(...SLIDES[n].aim); paint();
+  slide = n; place = 0; placeT = 0; placeAuto = true; turnTo(...SLIDES[n].aim); paint();
 }
 
 function turnTo(lat, lon, dist = DIST, instant = false) {
@@ -313,7 +388,7 @@ function turnTo(lat, lon, dist = DIST, instant = false) {
   cam = { k: instant ? 1 : 0, a: [Math.asin(p.y / d0) / D2R, Math.atan2(-p.z, p.x) / D2R, d0], b: [lat, lon, dist] };
   cam.b[1] = cam.a[1] + ((((lon - cam.a[1] + 180) % 360) + 360) % 360) - 180;       // the short way round
 }
-controls.addEventListener("start", () => { cam = null; });
+controls.addEventListener("start", () => { cam = null; placeAuto = false; });       // turning the globe by hand stops the tour
 
 // ---------------------------------------------------------------- words and numbers on screen
 
@@ -324,6 +399,7 @@ $("regions").innerHTML = KEYS.map((r) => `<button data-r="${r}">${REGIONS[r].nam
 $("caps").innerHTML = YEARS.map((y, i) => `<button class="cap" data-i="${i}" aria-label="Open November ${y}"><b>${y}</b><span class="v"></span><small></small></button>`).join("");
 const caps = [...$("caps").children];
 const tags = globes.map(() => { const t = document.createElement("div"); t.className = "tag place"; t.textContent = "Pittsburgh"; document.body.append(t); return t; });
+const placeTags = PLACES.map(({ r }) => { const t = document.createElement("div"); t.className = "tag area"; t.dataset.r = r; t.textContent = REGIONS[r].name; t.hidden = true; document.body.append(t); return t; });
 
 function paint() {
   const R0 = REGIONS[region], S = meta.regions[region], show = (id, on) => { $(id).hidden = !on; };
@@ -333,10 +409,10 @@ function paint() {
   $("back").textContent = "← All three years";
   const intro = mode === "intro"; show("intro", intro);
   show("back", mode !== "compare" && !intro); show("next", mode !== "diff" && !intro); show("reset", mode !== "close" && !intro); show("bases", mode === "diff"); show("story", mode === "diff");
-  show("regions", mode !== "diff" && !intro); show("caps", mode === "compare"); document.querySelector("footer").hidden = mode !== "close";
+  show("regions", !intro); show("caps", mode === "compare"); document.querySelector("footer").hidden = mode !== "close";
   for (const b of $("regions").children) b.setAttribute("aria-pressed", b.dataset.r === region);
   for (const b of $("bases").children) b.setAttribute("aria-pressed", b.dataset.b === base);
-  for (const q of globes) { for (const r of KEYS) q.outline[r].visible = r === region && (!intro || !!SLIDES[slide].box); q.coast.material.opacity = mode === "close" ? 0.12 : 0.28; }   // daily relief is busy: keep coastlines faint
+  for (const q of globes) { for (const r of KEYS) q.outline[r].visible = onPlaces() ? q === globes[2] : r === region && (!intro || !!SLIDES[slide].box); q.coast.material.opacity = mode === "close" ? 0.12 : 0.28; }   // daily relief is busy: keep coastlines faint
   caps.forEach((c, i) => { c.querySelector(".v").textContent = `${Math.round(S.mean[YEARS[i]])} W/m²`; c.querySelector("small").textContent = `${R0.name} average`; });
 
   const div = mode === "diff", scale = div ? diverge : turbo;
@@ -349,20 +425,20 @@ function paint() {
     const s = SLIDES[slide];
     $("intro").className = slide ? "" : "cover";
     $("iBody").innerHTML = `<h2>${s.head}</h2>${s.text.map((t) => `<p>${t}</p>`).join("")}`
-      + (s.scale ? `<div class="bar" style="background:${$("bar").style.background}"></div><div class="bar-labels"><span>${C_LO} W/m²</span><span>${C_HI} W/m²</span></div>` : "");
+      + (s.scale ? `<div class="bar" style="background:${$("bar").style.background}"></div><div class="bar-labels"><span>${C_LO} W/m²</span><span>${C_HI} W/m²</span></div>` : "")
+      + (s.places ? `<div class="place-list">${PLACES.map((p) => `<button class="place-row" data-r="${p.r}"><b>${REGIONS[p.r].name}</b><span>${p.why}</span></button>`).join("")}</div>` : "");
     $("iBody").replaceWith($("iBody").cloneNode(true));      // restart the fade-in
     $("iSource").textContent = s.source;
     $("iBack").hidden = slide === 0; $("iNext").textContent = s.next || "Next →";
     $("iDots").innerHTML = SLIDES.map((_, i) => `<i class="${i === slide ? "on" : ""}"></i>`).join("");
     $("iDots").setAttribute("aria-label", `Slide ${slide + 1} of ${SLIDES.length}`);
   }
+  paintPlace();
   if (div) {
-    const [d, lo, hi] = S.diff[base], i = KEYS.indexOf(region);
+    const [d, lo, hi] = S.diff[base];
     $("sHead").textContent = R0.head; $("sNum").textContent = `${signed(d)} W/m²`; $("sNum").style.color = css(diverge(d < 0 ? 0.1 : 0.9));
     $("sUnit").textContent = `${R0.name}, 2026 vs ${base === "both" ? "2024 and 2025" : base} (likely ${signed(lo)} to ${signed(hi)})`;
     $("sText").innerHTML = R0.text.map((t) => `<p class="text">${t}</p>`).join("");
-    $("stepOut").textContent = `${i + 1} / ${KEYS.length}`; $("prevStep").disabled = i === 0; $("prevStep").style.opacity = i ? 1 : 0.3;
-    $("nextStep").textContent = i === KEYS.length - 1 ? "Start over" : "Next →";
   }
   if (mode === "close") {          // circles: the chosen region each day, on one scale for all three years
     const all = globes.slice(0, 3).flatMap((q) => Array.from({ length: meta.days }, (_, d) => regionAvg(q, d))), lo = Math.min(...all), hi = Math.max(...all);
@@ -391,8 +467,7 @@ $("back").onclick = () => setMode("compare");
 $("reset").onclick = startOver;
 $("iNext").onclick = () => setSlide(slide + 1);
 $("iBack").onclick = () => setSlide(slide - 1);
-$("prevStep").onclick = () => setRegion(KEYS[Math.max(0, KEYS.indexOf(region) - 1)]);
-$("nextStep").onclick = () => { const i = KEYS.indexOf(region) + 1; if (i < KEYS.length) setRegion(KEYS[i]); else startOver(); };
+$("intro").addEventListener("click", (e) => { const b = e.target.closest(".place-row"); if (b) setPlace(PLACES.findIndex((p) => p.r === b.dataset.r), false); });
 $("play").onclick = () => setPlaying(!playing);
 
 const dayAt = (x) => { const r = $("timeline").getBoundingClientRect(); return clamp(Math.floor(((x - r.left) / r.width) * meta.days), 0, meta.days - 1); };
@@ -458,6 +533,13 @@ function placeLabels() {
     t.hidden = Math.abs(pinAt.x) > 1 || Math.abs(pinAt.y) > 1;
     t.style.transform = `translate(${x + 7.5}px, ${y - 9.5}px)`;
   });
+  placeTags.forEach((t) => {
+    const [s, n, w, e] = meta.regions[t.dataset.r].box, north = t.dataset.r === "namerica", q = globes[2];
+    const p = vec(north ? n : s, (w + e) / 2);
+    if (!onPlaces() || move < 1 || p.dot(view.copy(camera.position).normalize()) < 0.42) { t.hidden = true; return; }
+    aimCamera(q); camera.updateMatrixWorld(); p.multiplyScalar(R + RELIEF * 0.95).project(camera); t.hidden = false;
+    t.style.transform = `translate(${(q.rect[0] + ((p.x + 1) / 2) * q.rect[2]) * innerWidth}px, ${(q.rect[1] + ((1 - p.y) / 2) * q.rect[3]) * innerHeight + (north ? -38 : 6)}px) translateX(-50%)`;
+  });
   if (mode !== "compare") return;
   caps.forEach((c, i) => {
     const [x, y, w, h] = globes[i].rect, pw = w * innerWidth, ph = h * innerHeight;
@@ -479,6 +561,7 @@ function tick(now) {
   }
   controls.update();
   if (IDLE && now - lastTouch > IDLE * 1000) { lastTouch = now; if (mode !== "intro" || slide) startOver(); }
+  moveFlows(now, dt);
   composer.render(); placeLabels();
   requestAnimationFrame(tick);
 }
